@@ -12,6 +12,9 @@ services:
       timeout: 3s
       retries: 15
       start_period: 5s  
+    depends_on:
+      - postgres
+      - redis  
 
   postgres:
     image: postgres:17-alpine
@@ -29,7 +32,16 @@ services:
       timeout: 3s
       retries: 15
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    volumes:
+      - ./database/redis:/scripts:ro
+
 volumes:
   mobility-mongo-data:
   mobility-postgres-data:
+  
       
