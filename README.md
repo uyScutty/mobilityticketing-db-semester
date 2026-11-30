@@ -117,3 +117,7 @@ This is intentionally left as a system-level boundary rather than being treated 
 **Evidence:** `docs/integrity-map.md` and the Lecture 2 constraint experiments.
 
 A next step would be to test two concurrent purchase transactions and compare the different concurrency-control strategies.
+## Compulsory Assignment
+
+- [Review guide](COMPULSORY-REVIEW.md)
+- [Setup instructions](docs/setup.md)
