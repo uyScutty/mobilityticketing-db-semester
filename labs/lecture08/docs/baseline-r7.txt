@@ -1,0 +1,102 @@
+Query: baseline | Route: R-7 | UTC day: 2026-10-23
+Warm-up (not recorded)
+
+Measured run 1
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3701.50..3701.54 rows=16 width=30) (actual time=13.648..13.654 rows=20 loops=1)
+   Buffers: shared hit=1007
+   ->  Sort  (cost=3701.50..3701.54 rows=16 width=30) (actual time=13.646..13.649 rows=20 loops=1)
+         Sort Key: scheduled_departure_utc, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=1007
+         ->  Seq Scan on trips  (cost=0.00..3701.18 rows=16 width=30) (actual time=0.212..13.592 rows=38 loops=1)
+               Filter: ((route_id = 'R-7'::text) AND (status = 'Scheduled'::text) AND (((scheduled_departure_utc AT TIME ZONE 'UTC'::text))::date = '2026-10-23'::date))
+               Rows Removed by Filter: 119970
+               Buffers: shared hit=1001
+ Planning:
+   Buffers: shared hit=97
+ Planning Time: 0.313 ms
+ Execution Time: 13.686 ms
+(14 rows)
+
+
+Measured run 2
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3701.50..3701.54 rows=16 width=30) (actual time=11.154..11.159 rows=20 loops=1)
+   Buffers: shared hit=1007
+   ->  Sort  (cost=3701.50..3701.54 rows=16 width=30) (actual time=11.152..11.154 rows=20 loops=1)
+         Sort Key: scheduled_departure_utc, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=1007
+         ->  Seq Scan on trips  (cost=0.00..3701.18 rows=16 width=30) (actual time=0.246..11.113 rows=38 loops=1)
+               Filter: ((route_id = 'R-7'::text) AND (status = 'Scheduled'::text) AND (((scheduled_departure_utc AT TIME ZONE 'UTC'::text))::date = '2026-10-23'::date))
+               Rows Removed by Filter: 119970
+               Buffers: shared hit=1001
+ Planning:
+   Buffers: shared hit=97
+ Planning Time: 0.294 ms
+ Execution Time: 11.188 ms
+(14 rows)
+
+
+Measured run 3
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3701.50..3701.54 rows=16 width=30) (actual time=10.574..10.579 rows=20 loops=1)
+   Buffers: shared hit=1007
+   ->  Sort  (cost=3701.50..3701.54 rows=16 width=30) (actual time=10.573..10.575 rows=20 loops=1)
+         Sort Key: scheduled_departure_utc, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=1007
+         ->  Seq Scan on trips  (cost=0.00..3701.18 rows=16 width=30) (actual time=0.207..10.538 rows=38 loops=1)
+               Filter: ((route_id = 'R-7'::text) AND (status = 'Scheduled'::text) AND (((scheduled_departure_utc AT TIME ZONE 'UTC'::text))::date = '2026-10-23'::date))
+               Rows Removed by Filter: 119970
+               Buffers: shared hit=1001
+ Planning:
+   Buffers: shared hit=97
+ Planning Time: 0.280 ms
+ Execution Time: 10.606 ms
+(14 rows)
+
+
+Measured run 4
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3701.50..3701.54 rows=16 width=30) (actual time=10.291..10.296 rows=20 loops=1)
+   Buffers: shared hit=1007
+   ->  Sort  (cost=3701.50..3701.54 rows=16 width=30) (actual time=10.290..10.292 rows=20 loops=1)
+         Sort Key: scheduled_departure_utc, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=1007
+         ->  Seq Scan on trips  (cost=0.00..3701.18 rows=16 width=30) (actual time=0.212..10.249 rows=38 loops=1)
+               Filter: ((route_id = 'R-7'::text) AND (status = 'Scheduled'::text) AND (((scheduled_departure_utc AT TIME ZONE 'UTC'::text))::date = '2026-10-23'::date))
+               Rows Removed by Filter: 119970
+               Buffers: shared hit=1001
+ Planning:
+   Buffers: shared hit=97
+ Planning Time: 0.451 ms
+ Execution Time: 10.325 ms
+(14 rows)
+
+
+Measured run 5
+                                                                               QUERY PLAN                                                                                
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=3701.50..3701.54 rows=16 width=30) (actual time=10.042..10.047 rows=20 loops=1)
+   Buffers: shared hit=1007
+   ->  Sort  (cost=3701.50..3701.54 rows=16 width=30) (actual time=10.040..10.043 rows=20 loops=1)
+         Sort Key: scheduled_departure_utc, id
+         Sort Method: quicksort  Memory: 27kB
+         Buffers: shared hit=1007
+         ->  Seq Scan on trips  (cost=0.00..3701.18 rows=16 width=30) (actual time=0.201..10.007 rows=38 loops=1)
+               Filter: ((route_id = 'R-7'::text) AND (status = 'Scheduled'::text) AND (((scheduled_departure_utc AT TIME ZONE 'UTC'::text))::date = '2026-10-23'::date))
+               Rows Removed by Filter: 119970
+               Buffers: shared hit=1001
+ Planning:
+   Buffers: shared hit=97
+ Planning Time: 0.271 ms
+ Execution Time: 10.073 ms
+(14 rows)
+
