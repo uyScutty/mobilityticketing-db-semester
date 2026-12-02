@@ -5,3 +5,7 @@ artifacts/
 *.log
 hs_err_pid*
 replay_pid*
+
+# .NET build artifacts
+**/bin/
+**/obj/

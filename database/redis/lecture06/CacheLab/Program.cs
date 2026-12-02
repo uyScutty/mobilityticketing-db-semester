@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using StackExchange.Redis;
 
@@ -9,36 +10,49 @@ options.AbortOnConnectFail = false;
 options.ConnectTimeout = 500;
 options.AsyncTimeout = 500;
 options.ConnectRetry = 1;
+
 using var redis = await ConnectionMultiplexer.ConnectAsync(options);
 
 var cache = redis.GetDatabase();
 
+var cachedSearch = new CachedJourneySearch(
+    source,
+    cache,
+    TimeSpan.FromMinutes(20));
 
-var request = new SearchRequest("CPH", "STOP-NORREPORT", "STOP-AIRPORT",
+// Morning request
+var request = new SearchRequest(
+    "CPH",
+    "STOP-NORREPORT",
+    "STOP-AIRPORT",
     DateTimeOffset.Parse("2026-10-02T06:00:00Z"),
     DateTimeOffset.Parse("2026-10-02T07:00:00Z"));
 
+// Evening request
 var eveningRequest = new SearchRequest(
     "CPH",
     "STOP-NORREPORT",
     "STOP-AIRPORT",
     DateTimeOffset.Parse("2026-10-02T18:00:00Z"),
-    DateTimeOffset.Parse("2026-10-02T19:00:00Z"));    
+    DateTimeOffset.Parse("2026-10-02T19:00:00Z"));
 
+// Reversed direction
 var reversedRequest = new SearchRequest(
     "CPH",
     "STOP-AIRPORT",
     "STOP-NORREPORT",
     request.Start,
-    request.End);  
+    request.End);
 
+// Same UTC instant
 var timezoneRequest = new SearchRequest(
     "CPH",
     "STOP-NORREPORT",
     "STOP-AIRPORT",
     DateTimeOffset.Parse("2026-10-02T08:00:00+02:00"),
-    DateTimeOffset.Parse("2026-10-02T09:00:00+02:00"));  
+    DateTimeOffset.Parse("2026-10-02T09:00:00+02:00"));
 
+// Cache key collision tests
 var searchA = request with
 {
     FromStopId = "A:B",
@@ -51,76 +65,35 @@ var searchB = request with
     ToStopId = "B:C"
 };
 
-
-
-
-// Next: replace the direct Fetch call with your cached search.
-
-static string Instant(DateTimeOffset value)
-    => value.UtcDateTime.ToString("O");
-
-static string Part(string value)
-    => Uri.EscapeDataString(value);
-
-static string BuildKey(SearchRequest request)
+// Execute cached search
+for (int i = 1; i <= 2; i++)
 {
-    if (string.IsNullOrWhiteSpace(request.CityId))
-{
+    Console.WriteLine($"\nSearch {i}");
 
-    throw new ArgumentException("CityId cannot be empty");
-}
-    if (string.IsNullOrWhiteSpace(request.FromStopId))
-{
+    var stopwatch = Stopwatch.StartNew();
 
-    throw new ArgumentException("FromStopId cannot be empty");
-}
-    if (string.IsNullOrWhiteSpace(request.ToStopId))
-{
+    var result = await cachedSearch.Search(request);
 
-    throw new ArgumentException("ToStopId cannot be empty");
-}
-    if (request.Start >= request.End)
-{
+    stopwatch.Stop();
 
-    throw new ArgumentException("Start must be before End");
+    Console.WriteLine(JsonSerializer.Serialize(result));
+    Console.WriteLine($"MongoDB calls: {source.Calls}");
+    Console.WriteLine($"Elapsed: {stopwatch.ElapsedMilliseconds} ms");
 }
 
-    return $"search:LAB06:v2:{Part(request.CityId)}:{Part(request.FromStopId)}:{Part(request.ToStopId)}:{Instant(request.Start)}:{Instant(request.End)}";
-}
+// Cache key tests
+Console.WriteLine(CachedJourneySearch.BuildKey(request));
 
-var key = BuildKey(request);
+Console.WriteLine(CachedJourneySearch.BuildKey(eveningRequest));
 
-var cached = await cache.StringGetAsync(key);
+Console.WriteLine(CachedJourneySearch.BuildKey(reversedRequest));
 
-List<Journey> result;
+Console.WriteLine(
+    CachedJourneySearch.BuildKey(request) ==
+    CachedJourneySearch.BuildKey(timezoneRequest)
+        ? "Same key"
+        : "Different keys");
 
-if (!cached.IsNull)
-{
-    // HIT: Brug JSON fra Redis
-     result = JsonSerializer.Deserialize<List<Journey>>(cached.ToString())!;
-}
-else
-{
-    // MISS: Hent fra MongoDB
-    result = await source.Fetch(request);
-    var json = JsonSerializer.Serialize(result);
-    await cache.StringSetAsync(
-        key,
-        json,
-        TimeSpan.FromSeconds(20));
+Console.WriteLine(CachedJourneySearch.BuildKey(searchA));
 
-    // Gem i Redis
-}
-
-Console.WriteLine(cached.IsNull ? "Cache MISS" : "Cache HIT");    
-
-Console.WriteLine($"MongoDB calls: {source.Calls}");
-
-
-Console.WriteLine(BuildKey(request));
-Console.WriteLine(BuildKey(eveningRequest));
-Console.WriteLine(BuildKey(reversedRequest));
-Console.WriteLine(BuildKey(request) == BuildKey(timezoneRequest) ? "Same key" : "Different keys");
-Console.WriteLine(BuildKey(searchA));
-Console.WriteLine(BuildKey(searchB));
-Console.WriteLine(cached.IsNull ? "Cache MISS" : "Cache HIT");
+Console.WriteLine(CachedJourneySearch.BuildKey(searchB));
