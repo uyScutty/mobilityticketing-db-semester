@@ -1,4 +1,9 @@
-# MobilityTicketing – Compulsory Assignment 1
+# MobilityTicketing
+
+- [Compulsory assignment 2 – review, setup and evidence](COMPULSORY-2-REVIEW.md)
+- [Compulsory assignment 1 – review guide](COMPULSORY-REVIEW.md)
+
+## Compulsory Assignment 1
 
 Repositoryet samler arbejdet fra de første fire database-lectures. PostgreSQL
 17 startes med Docker Compose fra repository-roden:
