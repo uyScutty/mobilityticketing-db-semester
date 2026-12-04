@@ -1,0 +1,585 @@
+﻿W40 verification started at 2026-12-04T16:23:21.3737480+01:00
+> docker compose -p mobility-w40-verify up -d --wait mongo
+ Network mobility-w40-verify_default Creating
+ Network mobility-w40-verify_default Created
+ Container mobility-w40-verify-mongo-1 Creating
+ Container mobility-w40-verify-mongo-1 Created
+ Container mobility-w40-verify-mongo-1 Starting
+ Container mobility-w40-verify-mongo-1 Started
+ Container mobility-w40-verify-mongo-1 Waiting
+ Container mobility-w40-verify-mongo-1 Healthy
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/reset.js
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=baseline mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: baseline
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+Upper bound 06:20 UTC excludes the 06:20 departure
+[]
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-AIRPORT',
+    toStopId: 'STOP-NORREPORT',
+    tripId: 'LAB05-T-E',
+    departureUtc: ISODate('2026-10-02T06:30:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:50:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[]
+[]
+Nâ”œÂ©rreport -> Airport
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+Nâ”œÂ©rreport -> Central
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-CENTRAL',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+MongoDB server 8.0.1
+PASS Six fixture documents => 6
+PASS Strict schema validation => ["strict","error"]
+PASS Valid typed document accepted and then removed => 1
+PASS Missing origin rejected (DocumentValidationFailure) => 121
+PASS String price rejected (DocumentValidationFailure) => 121
+PASS Unsupported currency rejected (DocumentValidationFailure) => 121
+PASS Scalar departure rejected (DocumentValidationFailure) => 121
+PASS Negative seats rejected (DocumentValidationFailure) => 121
+PASS Invalid departure status rejected (DocumentValidationFailure) => 121
+PASS String departure time rejected (DocumentValidationFailure) => 121
+PASS Invalid update rejected (DocumentValidationFailure) => 121
+PASS Rejected update kept the Decimal128 price => "36.00"
+PASS Morning fixture used by the W41 cache => ["LAB05-T-OK"]
+PASS 06:20 departure excluded when it is the upper bound => []
+PASS Departure included exactly at the lower bound => ["LAB05-T-OK"]
+PASS 07:00 departure belongs to the next window => ["LAB05-T-EDGE"]
+PASS Cancelled departure excluded inside the window => []
+PASS Reverse direction has its own departure => ["LAB05-T-E"]
+PASS Same trip appears under another destination => ["LAB05-T-OK"]
+PASS Unknown destination is empty => []
+PASS Reversed time window is empty => []
+PASS Missing city is empty => []
+PASS Next service date has its own departure => ["LAB05-T-F"]
+{
+  dottedMatches: [
+    {
+      _id: 'LAB05:A'
+    },
+    {
+      _id: 'LAB05:B'
+    }
+  ],
+  elemMatches: [
+    {
+      _id: 'LAB05:A'
+    }
+  ]
+}
+PASS Dotted fields include false positive B => ["LAB05:A","LAB05:B"]
+PASS $elemMatch removes false positive B => ["LAB05:A"]
+PASS Embedded city/origin/destination prefilter index inventory => [{"name":"_id_","key":{"_id":1}}]
+{
+  label: 'Embedded city/origin/destination prefilter',
+  plan: {
+    isCached: false,
+    stage: 'COLLSCAN',
+    filter: {
+      '$and': [
+        {
+          cityId: {
+            '$eq': 'CPH'
+          }
+        },
+        {
+          fromStopId: {
+            '$eq': 'STOP-NORREPORT'
+          }
+        },
+        {
+          toStopId: {
+            '$eq': 'STOP-AIRPORT'
+          }
+        }
+      ]
+    },
+    direction: 'forward'
+  },
+  docsExamined: 6,
+  keysExamined: 0,
+  returned: 3
+}
+PASS stage baseline
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/alternative.js
+{
+  documents: 10
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=compare mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: compare
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+Upper bound 06:20 UTC excludes the 06:20 departure
+[]
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-AIRPORT',
+    toStopId: 'STOP-NORREPORT',
+    tripId: 'LAB05-T-E',
+    departureUtc: ISODate('2026-10-02T06:30:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:50:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[]
+[]
+Nâ”œÂ©rreport -> Airport
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+Nâ”œÂ©rreport -> Central
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-CENTRAL',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[
+  {
+    _id: 'CPH:LINE-M2:STOP-NORREPORT:STOP-AIRPORT:LAB05-T-OK',
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    status: 'Scheduled',
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK',
+    schemaVersion: 1
+  }
+]
+PASS Alternative has one document per fixture departure/stop pair => 10
+PASS Alternative still duplicates the same trip across stop pairs => 2
+PASS Morning yields equivalent rows in both models => [["CPH","LINE-M2","STOP-NORREPORT","STOP-AIRPORT","LAB05-T-OK","2026-10-02T06:20:00.000Z","2026-10-02T06:40:00.000Z",10,"36.00","DKK"]]
+PASS Exact upper bound yields equivalent rows in both models => []
+PASS Reversed direction yields equivalent rows in both models => [["CPH","LINE-M2","STOP-AIRPORT","STOP-NORREPORT","LAB05-T-E","2026-10-02T06:30:00.000Z","2026-10-02T06:50:00.000Z",10,"36.00","DKK"]]
+PASS Multi-departure ordering yields equivalent rows in both models => [["CPH","LINE-M2","STOP-NORREPORT","STOP-AIRPORT","LAB05-T-EARLY","2026-10-02T05:50:00.000Z","2026-10-02T06:10:00.000Z",10,"36.00","DKK"],["CPH","LAB-OTHER-ROUTE","STOP-NORREPORT","STOP-AIRPORT","LAB05-T-B1","2026-10-02T05:55:00.000Z","2026-10-02T06:15:00.000Z",10,"36.00","DKK"],["CPH","LINE-M2","STOP-NORREPORT","STOP-AIRPORT","LAB05-T-OK","2026-10-02T06:20:00.000Z","2026-10-02T06:40:00.000Z",10,"36.00","DKK"]]
+PASS Other destination yields equivalent rows in both models => [["CPH","LINE-M2","STOP-NORREPORT","STOP-CENTRAL","LAB05-T-OK","2026-10-02T06:20:00.000Z","2026-10-02T06:40:00.000Z",10,"36.00","DKK"]]
+{
+  embeddedFixture: {
+    _id: null,
+    documents: 6,
+    bytes: 2507
+  },
+  flatFixture: {
+    _id: null,
+    documents: 10,
+    bytes: 3336
+  }
+}
+PASS Flat scheduled departures filter index inventory => [{"name":"_id_","key":{"_id":1}}]
+{
+  label: 'Flat scheduled departures filter',
+  plan: {
+    isCached: false,
+    stage: 'COLLSCAN',
+    filter: {
+      '$and': [
+        {
+          cityId: {
+            '$eq': 'CPH'
+          }
+        },
+        {
+          fromStopId: {
+            '$eq': 'STOP-NORREPORT'
+          }
+        },
+        {
+          status: {
+            '$eq': 'Scheduled'
+          }
+        },
+        {
+          toStopId: {
+            '$eq': 'STOP-AIRPORT'
+          }
+        },
+        {
+          departureUtc: {
+            '$lt': ISODate('2026-10-02T07:00:00.000Z')
+          }
+        },
+        {
+          departureUtc: {
+            '$gte': ISODate('2026-10-02T06:00:00.000Z')
+          }
+        }
+      ]
+    },
+    direction: 'forward'
+  },
+  docsExamined: 10,
+  keysExamined: 0,
+  returned: 1
+}
+PASS stage compare
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/cancel_by_trip.js
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 2,
+  modifiedCount: 2,
+  upsertedCount: 0
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=flat-cancelled mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: flat-cancelled
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+Upper bound 06:20 UTC excludes the 06:20 departure
+[]
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-AIRPORT',
+    toStopId: 'STOP-NORREPORT',
+    tripId: 'LAB05-T-E',
+    departureUtc: ISODate('2026-10-02T06:30:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:50:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[]
+[]
+Nâ”œÂ©rreport -> Airport
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+Nâ”œÂ©rreport -> Central
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-CENTRAL',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[]
+PASS Flat cancellation updates both copies => 2
+PASS Cancelled flat departure absent from airport search => []
+PASS Cancelled flat departure absent from central search => []
+PASS Embedded copy stays stale until separately updated => ["LAB05-T-OK"]
+PASS stage flat-cancelled
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/update.js
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 2,
+  modifiedCount: 2,
+  upsertedCount: 0
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=cancelled mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: cancelled
+[]
+Upper bound 06:20 UTC excludes the 06:20 departure
+[]
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-AIRPORT',
+    toStopId: 'STOP-NORREPORT',
+    tripId: 'LAB05-T-E',
+    departureUtc: ISODate('2026-10-02T06:30:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:50:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[]
+[]
+Nâ”œÂ©rreport -> Airport
+[]
+Nâ”œÂ©rreport -> Central
+[]
+PASS Embedded cancellation updates both copies => [["LAB05:A","Cancelled"],["LAB05:C","Cancelled"]]
+PASS Embedded airport search drops cancelled trip => []
+PASS Embedded central search drops cancelled trip => []
+PASS Cancellation preserves unrelated trip => ["LAB05-T-E"]
+PASS stage cancelled
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/reset.js
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/move_departures.js
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 2,
+  modifiedCount: 2,
+  upsertedCount: 0
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=moved mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: moved
+[]
+Upper bound 06:20 UTC excludes the 06:20 departure
+[]
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-AIRPORT',
+    toStopId: 'STOP-NORREPORT',
+    tripId: 'LAB05-T-E',
+    departureUtc: ISODate('2026-10-02T06:30:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:50:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('36.00'),
+    currency: 'DKK'
+  }
+]
+[]
+[]
+Nâ”œÂ©rreport -> Airport
+[]
+Nâ”œÂ©rreport -> Central
+[]
+PASS Movement updates departure and arrival in both copies => [["LAB05:A","Scheduled","2026-10-02T07:05:00.000Z","2026-10-02T07:25:00.000Z"],["LAB05:C","Scheduled","2026-10-02T07:05:00.000Z","2026-10-02T07:25:00.000Z"]]
+PASS Moved departure leaves original window => []
+PASS Moved departure appears in later airport search => ["LAB05-T-OK"]
+PASS Moved departure appears in later central search => ["LAB05-T-OK"]
+PASS stage moved
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/reset.js
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/price_update.js
+{
+  acknowledged: true,
+  insertedId: null,
+  matchedCount: 4,
+  modifiedCount: 4,
+  upsertedCount: 0
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=priced mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: priced
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('40.00'),
+    currency: 'DKK'
+  }
+]
+Upper bound 06:20 UTC excludes the 06:20 departure
+[]
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-AIRPORT',
+    toStopId: 'STOP-NORREPORT',
+    tripId: 'LAB05-T-E',
+    departureUtc: ISODate('2026-10-02T06:30:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:50:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('40.00'),
+    currency: 'DKK'
+  }
+]
+[]
+[]
+Nâ”œÂ©rreport -> Airport
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-AIRPORT',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('40.00'),
+    currency: 'DKK'
+  }
+]
+Nâ”œÂ©rreport -> Central
+[
+  {
+    cityId: 'CPH',
+    routeId: 'LINE-M2',
+    fromStopId: 'STOP-NORREPORT',
+    toStopId: 'STOP-CENTRAL',
+    tripId: 'LAB05-T-OK',
+    departureUtc: ISODate('2026-10-02T06:20:00.000Z'),
+    arrivalUtc: ISODate('2026-10-02T06:40:00.000Z'),
+    availableSeats: 10,
+    price: Decimal128('40.00'),
+    currency: 'DKK'
+  }
+]
+PASS Price update reaches the four CPH/LINE-M2 documents => [["LAB05:A","40.00"],["LAB05:C","40.00"],["LAB05:E","40.00"],["LAB05:F","40.00"]]
+PASS Same route ID in another city keeps its price => "36.00"
+PASS Another route in the same city keeps its price => "36.00"
+PASS Search projection returns the new price => ["40.00"]
+PASS stage priced
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/growth.js
+[
+  {
+    bytes: 123007,
+    departures: 1000
+  }
+]
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=growth mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: growth
+{
+  documentSizes: [
+    {
+      _id: 'LAB05:A',
+      bytes: 691,
+      departures: 4
+    },
+    {
+      _id: 'LAB05:GROWTH',
+      bytes: 123007,
+      departures: 1000
+    }
+  ]
+}
+PASS Stored BSON measurements cover original and grown documents => [["LAB05:A",4],["LAB05:GROWTH",1000]]
+PASS More embedded departures grow the BSON document => true
+PASS stage growth
+> docker compose -p mobility-w40-verify exec -T mongo mongosh --quiet --file /scripts/lecture05/reset.js
+{
+  fixtureDocuments: 6,
+  alternativeDocuments: 0
+}
+> docker compose -p mobility-w40-verify exec -T -e LAB05_STAGE=reset mongo mongosh --quiet --file /scripts/lecture05/verify.js
+Verification stage: reset
+PASS Reset restores only the six fixture documents => 6
+PASS Reset removes the growth document => 0
+PASS Reset removes the alternative fixture copies => 0
+PASS stage reset
+PASS all W40 verification stages
+> docker compose -p mobility-w40-verify stop mongo
+ Container mobility-w40-verify-mongo-1 Stopping
+ Container mobility-w40-verify-mongo-1 Stopped
