@@ -1,0 +1,26 @@
+powershell : psql:/lab/database/setup.sql:13: NOTICE:  schema "lab09" does not exist, skipping
+At line:1 char:1
++ powershell -NoProfile -ExecutionPolicy Bypass -File ./race.ps1 2>&1 | ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (psql:/lab/datab...exist, skipping:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[unsafe] A backend=276, B backend=278
+A Observed reserved_seats=0; can_book=t
+B Observed reserved_seats=0; can_book=t
+A and B both committed bookings 1 and 2
+Final capacity|reserved|bookings|request IDs = 1|1|2|unsafe-a,unsafe-b
+psql:/lab/database/setup.sql:13: NOTICE:  drop cascades to 3 other objects
+[last-seat] A backend=298, B backend=299
+A holds booking 1 in an open Read Committed transaction
+pg_blocking_pids confirmed B was waiting on A before A committed
+ERROR:  No bookable seat on trip T-LAST
+B returned [B_SQLSTATE=P4501]
+Final capacity|reserved|bookings|request IDs = 1|1|1|safe-a
+psql:/lab/database/setup.sql:13: NOTICE:  drop cascades to 3 other objects
+[duplicate] A backend=321, B backend=320
+A holds booking 1 in an open Read Committed transaction
+pg_blocking_pids confirmed B was waiting on A before A committed
+B returned [1 B_SQLSTATE=00000]
+Final capacity|reserved|bookings|request IDs = 1|1|1|safe-a
+PASS requested concurrency scenarios
