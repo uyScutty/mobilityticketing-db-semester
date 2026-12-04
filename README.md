@@ -121,3 +121,4 @@ A next step would be to test two concurrent purchase transactions and compare th
 
 - [Review guide](COMPULSORY-REVIEW.md)
 - [Setup instructions](docs/setup.md)
+- [W41 Redis caching setup and verification evidence](docs/evidence/lecture06/README.md)

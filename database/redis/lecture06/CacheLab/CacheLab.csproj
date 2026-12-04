@@ -12,4 +12,8 @@
     <PackageReference Include="StackExchange.Redis" Version="3.4.5" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../decrement_if_positive.lua" Link="decrement_if_positive.lua" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
