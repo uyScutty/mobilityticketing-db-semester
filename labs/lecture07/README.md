@@ -49,9 +49,9 @@ We choose **Design A – Direct Live Query** because the assignment requires cur
 
 
 
-# MobilityTicketing: Lecture 7 starter
+# MobilityTicketing: Lecture 7 lab
 
-Build a live departure board, saved dispatch plans and booking operations. The [application contract](docs/contract.md) defines the required behavior.
+This lab contains a live departure board, saved dispatch plans and booking operations. The [application contract](docs/contract.md) defines the required behavior. See the [design decision](docs/design.md) and [verification results](docs/evidence/lecture07/README.md).
 
 You need Docker Desktop with Compose. Run these commands from this directory:
 
@@ -65,11 +65,9 @@ docker compose run --rm tests --filter Category=Starter
 
 The fixture contains four routes and nine trips. The default window is 23 October 2026, 06:00 to 07:00 UTC. `baseline` uses lazy loading and saves its SQL and results in `docs/evidence/lecture07/logs/`.
 
-Implement the six methods in `StudentApplication.cs`, and put your snapshot schema in `database/postgres/lecture07/03-read-model.sql`. Use your own command and query classes. The [contract](docs/contract.md) defines the required behavior. Keep your design note in `docs/design.md` and your measurements in `docs/evidence/lecture07/README.md`.
+After editing code or SQL, rebuild with `docker compose build app tests`. Run `reset` to apply schema changes. It recreates only the `lab07` schema in `mobility_l07` and clears its bookings and published plans. The Compose init script creates `mobility_l07_test` when PostgreSQL initializes a new volume. The test fixture resets that test database before each case. Use the same Compose project name throughout a run. A separate project may be selected with `docker compose -p mobility-w43-evidence`.
 
-After editing code or SQL, rebuild with `docker compose build app tests`. Run `reset` to apply schema changes. It recreates `lab07` and clears bookings and published plans. Tests reset their own database, `mobility_l07_test`.
-
-Once implemented, try this sequence. The initial reset makes it repeatable:
+Run this sequence to check the write and read paths. The initial reset makes it repeatable.
 
 ```sh
 docker compose run --rm app reset
@@ -88,10 +86,12 @@ docker compose run --rm app snapshot revised
 
 The T201 calls return `Booked` and then `AlreadyBooked`, with the same receipt. Booking T102 returns `Cancelled` with exit code 2. The live board shows the cancellation and new route name. The saved `morning` plan keeps its original values; `revised` records the changes.
 
-Compare the reads with more data:
+Measure both the fresh fixture and the scaled fixture. Save the first two SQL logs before scaling so each pair can be identified.
 
 ```sh
 docker compose run --rm app reset
+docker compose run --rm app baseline
+docker compose run --rm app overview
 docker compose run --rm app scale
 docker compose run --rm app baseline
 docker compose run --rm app overview
@@ -99,13 +99,14 @@ docker compose run --rm app overview
 
 This fixture has 200 routes and 100,000 trips. Keep the SQL logs and record the executed reads and loaded entities for both sizes.
 
-Run the implementation checks and your own tests:
+Run all three test categories.
 
 ```sh
+docker compose run --rm tests --filter Category=Starter
 docker compose run --rm tests --filter Category=Acceptance
 docker compose run --rm tests --filter Category=Student
 ```
 
-The nine Starter checks pass before you begin. Acceptance checks fail until the application is implemented. `StudentTests.cs` starts empty: add at least four tests and check that they actually run.
+The test service writes TRX files under `docs/evidence/lecture07/tests/`. The app writes timestamped SQL and JSON under `docs/evidence/lecture07/logs/`. Those working directories are ignored. Selected output from the verification run is linked in the [evidence report](docs/evidence/lecture07/README.md).
 
 For startup problems, check `docker compose logs postgres`. Stop the lab with `docker compose stop`.

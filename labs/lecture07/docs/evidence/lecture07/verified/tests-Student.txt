@@ -1,0 +1,26 @@
+ Container mobility-w43-evidence-postgres-1 Running 
+ Container mobility-w43-evidence-postgres-1 Waiting 
+ Container mobility-w43-evidence-postgres-1 Healthy 
+ Container mobility-w43-evidence-tests-run-413387b2c43f Creating 
+ Container mobility-w43-evidence-tests-run-413387b2c43f Created 
+Test run for /src/tests/MobilityTicketing.Lecture07.Tests/bin/Release/net8.0/MobilityTicketing.Lecture07.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 8.0.32)
+[xUnit.net 00:00:00.07]   Discovering: MobilityTicketing.Lecture07.Tests
+[xUnit.net 00:00:00.11]   Discovered:  MobilityTicketing.Lecture07.Tests
+[xUnit.net 00:00:00.13]   Starting:    MobilityTicketing.Lecture07.Tests
+Snapshot empty, published 2026-10-23T05:55:00.0000000Z
+  Passed MobilityTicketing.Lecture07.Tests.StudentTests.A_plan_with_no_routes_keeps_its_header_when_routes_are_added [978 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StudentTests.Competing_trips_using_one_request_id_commit_only_one_booking [79 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StudentTests.Rename_persists_the_trimmed_name_in_the_route_and_new_plan [76 ms]
+[xUnit.net 00:00:01.49]   Finished:    MobilityTicketing.Lecture07.Tests
+  Passed MobilityTicketing.Lecture07.Tests.StudentTests.Bookings_do_not_change_live_or_published_departure_counts [49 ms]
+Results File: /evidence/tests/_cf01ccb3a11b_2026-12-04_14_59_39.trx
+
+Test Run Successful.
+Total tests: 4
+     Passed: 4
+ Total time: 1.9636 Seconds

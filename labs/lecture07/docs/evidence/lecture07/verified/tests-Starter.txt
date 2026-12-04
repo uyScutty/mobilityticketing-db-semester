@@ -1,0 +1,30 @@
+ Container mobility-w43-evidence-postgres-1 Running 
+ Container mobility-w43-evidence-postgres-1 Waiting 
+ Container mobility-w43-evidence-postgres-1 Healthy 
+ Container mobility-w43-evidence-tests-run-703cd46f8457 Creating 
+ Container mobility-w43-evidence-tests-run-703cd46f8457 Created 
+Test run for /src/tests/MobilityTicketing.Lecture07.Tests/bin/Release/net8.0/MobilityTicketing.Lecture07.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 8.0.32)
+[xUnit.net 00:00:00.07]   Discovering: MobilityTicketing.Lecture07.Tests
+[xUnit.net 00:00:00.13]   Discovered:  MobilityTicketing.Lecture07.Tests
+[xUnit.net 00:00:00.15]   Starting:    MobilityTicketing.Lecture07.Tests
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Measurements_do_not_accumulate_between_runs [921 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Windows_reject_submicrosecond_endpoints(fromTicks: 7, toTicks: 0) [1 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Windows_reject_submicrosecond_endpoints(fromTicks: 0, toTicks: 7) [< 1 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Windows_reject_submicrosecond_endpoints(fromTicks: 7, toTicks: 7) [< 1 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Windows_accept_other_UTC_intervals_and_reject_invalid_bounds [< 1 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Test_reset_refuses_the_application_database_and_unrelated_databases [1 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Baseline_exposes_five_reads_and_entity_loading [62 ms]
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Fixture_contains_four_routes_nine_trips_and_no_bookings [54 ms]
+[xUnit.net 00:00:01.48]   Finished:    MobilityTicketing.Lecture07.Tests
+  Passed MobilityTicketing.Lecture07.Tests.StarterTests.Reset_preserves_tables_outside_lab07 [28 ms]
+Results File: /evidence/tests/_15a6bd0d33a2_2026-12-04_14_59_24.trx
+
+Test Run Successful.
+Total tests: 9
+     Passed: 9
+ Total time: 1.9297 Seconds
