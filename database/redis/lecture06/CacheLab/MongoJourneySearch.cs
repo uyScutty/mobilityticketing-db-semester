@@ -27,7 +27,8 @@ public sealed class MongoJourneySearch
 
     public MongoJourneySearch()
     {
-        var settings = MongoClientSettings.FromConnectionString("mongodb://127.0.0.1:27017");
+        var settings = MongoClientSettings.FromConnectionString(
+            Environment.GetEnvironmentVariable("LAB06_MONGO_URL") ?? "mongodb://127.0.0.1:27017");
         settings.ServerSelectionTimeout = TimeSpan.FromSeconds(2);
         settings.ConnectTimeout = TimeSpan.FromSeconds(1);
         collection = new MongoClient(settings).GetDatabase("mobility")

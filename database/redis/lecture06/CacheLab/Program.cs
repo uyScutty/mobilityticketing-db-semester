@@ -4,7 +4,8 @@ using StackExchange.Redis;
 
 var source = new MongoJourneySearch();
 
-var options = ConfigurationOptions.Parse("127.0.0.1:6379");
+var options = ConfigurationOptions.Parse(
+    Environment.GetEnvironmentVariable("LAB06_REDIS_ENDPOINT") ?? "127.0.0.1:6379");
 
 options.AbortOnConnectFail = false;
 options.ConnectTimeout = 500;
@@ -15,10 +16,11 @@ using var redis = await ConnectionMultiplexer.ConnectAsync(options);
 
 var cache = redis.GetDatabase();
 
+var searchTtl = TimeSpan.FromSeconds(20);
 var cachedSearch = new CachedJourneySearch(
     source,
     cache,
-    TimeSpan.FromMinutes(20));
+    searchTtl);
 
 // Morning request
 var request = new SearchRequest(
@@ -27,6 +29,12 @@ var request = new SearchRequest(
     "STOP-AIRPORT",
     DateTimeOffset.Parse("2026-10-02T06:00:00Z"),
     DateTimeOffset.Parse("2026-10-02T07:00:00Z"));
+
+if (args.Length > 0)
+{
+    await CacheVerification.Run(args.Single(), source, cache, cachedSearch, request, searchTtl);
+    return;
+}
 
 // Evening request
 var eveningRequest = new SearchRequest(

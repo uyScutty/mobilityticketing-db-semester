@@ -1,334 +1,83 @@
-\# Lecture 06 – Redis: Caching Journey Search
+# Lecture 6 – Redis journey-search caching
 
+MongoDB supplies the journey-search read model. Redis stores disposable search results for the C# cache-aside wrapper. PostgreSQL remains authoritative for seat reservations. The Lua counter experiment is separate from booking and cannot reserve a seat or create a ticket.
 
+## Setup, reset and reproduction
 
-\## 1. Redis setup
+Requirements for the existing C# project are Docker Desktop with Compose, the .NET 9 SDK, and Windows PowerShell or PowerShell 7. From the repository root, run the verification script against its isolated MongoDB 8 and Redis 7 containers.
 
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File ./database/redis/lecture06/verify.ps1 `
+    -OutputPath "$PWD/w41-results.txt"
+```
 
+From PowerShell 7 you can also invoke `./database/redis/lecture06/verify.ps1` directly. Choose a new output filename for each run. The script uses the `mobility-w41-verify` Compose project, binds MongoDB and Redis to loopback ports `37041` and `36441`, and loads the original W40 `LAB05:` fixture into that project. It stops services deliberately during the outage checks and stops both verification containers at the end. Rerunning the script reseeds the disposable fixture. It clears the exact cache keys under test and leaves unrelated projects and keys alone.
 
-Redis runs in Docker with persistence disabled because it is used as a disposable cache.
+For the normal demo, use the repository's root Compose services and the default app endpoints.
 
+```powershell
+docker compose up -d --wait mongo redis
+docker compose exec -T redis redis-cli PING
+docker compose exec -T mongo mongosh --quiet --file /scripts/lecture05/reset.js
+$key = 'search:LAB06:v2:CPH:STOP-NORREPORT:STOP-AIRPORT:2026-10-02T06:00:00.0000000Z:2026-10-02T07:00:00.0000000Z'
+docker compose exec -T redis redis-cli DEL $key
+dotnet run --project database/redis/lecture06/CacheLab
+```
 
+The normal demo connects to `127.0.0.1:27017` and `127.0.0.1:6379`. The verifier supplies `LAB06_MONGO_URL` and `LAB06_REDIS_ENDPOINT` for its separate services. Reset restores the MongoDB fixture. `DEL` clears the exact Redis search key so the next run starts cold.
 
-The Redis connection was verified using PING, which returned PONG.
+## Cache key and cache-aside behavior
 
+The key contains a namespace and format version, the city, ordered origin and destination, and both UTC endpoints. The time window distinguishes morning and evening requests. The origin and destination retain their order, ID parts are escaped, and equivalent instants normalize to the same UTC representation. Blank IDs and empty or reversed windows are rejected before a lookup.
 
+`CachedJourneySearch` checks Redis first. A valid version-2 JSON envelope contains `schemaVersion`, `cachedAtUtc`, and `items`. An empty list is a valid result. If the key is missing or the envelope is invalid, the wrapper queries MongoDB and stores the result. A hit does not renew expiry. A Redis read error also falls through to MongoDB, and a Redis write error leaves the successful MongoDB response available to the caller. A MongoDB failure on a miss propagates as a search error.
 
-MongoDB provides the journey search data, while Redis stores temporary search results.
+The default is a **fixed 20-second TTL** for positive and empty results. This matches the lab's documented choice in the repository. Twenty seconds allows repeated searches to reuse a result while limiting how long an unchanged cache entry can stay visible. A shorter TTL raises source traffic. A longer TTL gives more reuse and allows stale results to persist longer.
 
+## Verified observations
 
+Captured on 4 December 2026 using MongoDB **8.0.1**, Redis **7.4.9**, and .NET SDK **9.0.321**. The build succeeded. NuGet emitted `NU1900` because it could not retrieve vulnerability data. See the [complete verification output](verification-output.txt) with local checkout paths shortened.
 
-\## 2. Cache key design
+| Check | Observed result | MongoDB calls | Elapsed |
+| --- | --- | ---: | ---: |
+| Cold morning, then equivalent-offset warm search | Miss then hit, both returned `LAB05-T-OK` | 1 then 0 | 79 then 12 ms |
+| Cold and warm evening | Miss then hit, both returned `[]` | 1 then 0 | 4 then 1 ms |
+| Invalid JSON, v1 envelope, missing items, negative seat count | Each entry was rejected and replaced. The next request was a hit. | 1 then 0 for each | 4–11 ms to repair, 1–2 ms on the following hit |
+| Redis stopped | Redis read and write failed. The search returned `LAB05-T-OK` from MongoDB. | 1 | 12,001 ms |
+| MongoDB stopped, warm Redis key | Hit returned `LAB05-T-OK`. | 0 | 45 ms |
+| MongoDB stopped, cold Redis key | `TimeoutException`, and Redis remained empty for this key. | 1 attempt | 2,049 ms |
 
+Key checks confirmed timezone equivalence, direction and time-window separation, and escaping of delimiter-bearing IDs. Blank IDs and empty or reversed windows were rejected without a MongoDB call. Redis reported 19,996 ms remaining before the warm read and 19,717 ms after it. The read did not extend the TTL.
 
+### Source changes
 
-Example key:
+1. The test cached `LAB05-T-OK` and cancelled it in two MongoDB documents. A direct MongoDB search returned `[]` while the warm cache still returned the departure with zero additional MongoDB calls.
+2. The key disappeared on its own 20,112 ms after starting the cache fill. The next search missed and fetched `[]` from MongoDB in one call. The following search hit the cached empty list.
+3. The test restored the scheduled status in MongoDB. Redis still returned the cached `[]`. After deleting the exact key, the next request fetched `LAB05-T-OK` in one MongoDB call and the following request hit Redis.
 
+### Cold batch and Lua
 
+Eight simultaneous cold requests to the same key returned the expected departure and made eight MongoDB calls. The batch took 541 ms with an intentional 500 ms source delay. The next warm request took 1 ms and made no MongoDB call.
 
-`search:LAB06:v2:CPH:STOP-NORREPORT:STOP-AIRPORT:2026-10-02T06:00:00.0000000Z:2026-10-02T07:00:00.0000000Z`
+Two concurrent Lua decrements against a Redis counter starting at one returned `0` and `-1`. The stored counter stayed at `0` and a separate trip stayed at `10`. The script returned `availability unknown` for a missing key and rejected a non-integer counter. Redis route and stop `SET`, `GET`, and `DEL` checks passed as well.
 
+Timings are individual observations on the disposable local fixture. In particular, the observed Redis-outage search took about 12 seconds despite the client's short configured timeouts. Fallback preserves the result, but callers must account for the delay from failed cache operations.
 
+## Freshness and concurrency trade-offs
 
-The key contains the city, origin, destination, start time, end time and format version.
+A departure can be cancelled in MongoDB while Redis still holds the previous response. The entry stays usable until expiry or exact-key deletion. The following miss reads MongoDB again. This applies to cached empty results too. A departure made available again can remain hidden until that cache entry expires or is deleted.
 
+Explicit invalidation must follow the source update. A search that started before the update can still refill the cache with an older result after deletion. The lab uses expiry and manual deletion. Automatic invalidation, distributed locking, and per-key request coalescing are outside this implementation. Concurrent misses can all reach MongoDB before any one request fills Redis.
 
+| Data | Example key | Source | TTL |
+| --- | --- | --- | --- |
+| Journey search results | `search:LAB06:v2:...` | MongoDB | 20 seconds, implemented |
+| Trip availability counter | `availability:LAB06:TRIP-ONE` | PostgreSQL for authoritative availability | 5 seconds, proposed |
+| Route description | `route:LAB06:LINE-M2` | PostgreSQL | 24 hours, illustrative |
+| Stop description | `stop:LAB06:STOP-NORREPORT` | PostgreSQL | 24 hours, illustrative |
 
-| Test | Result |
+The counter uses a separate Redis key per trip. Zero means the cached count is sold out, while a missing key means unknown availability. Route and stop descriptions can tolerate longer expiry because they change less often. These TTLs are lab design choices.
 
-|---|---|
+## Assignment source
 
-| Morning and evening | Different keys |
-
-| Reversed direction | Different keys |
-
-| Equivalent timestamps in different time zones | Same key |
-
-| IDs containing separators | Different keys |
-
-
-
-All four key comparisons produced the expected results.
-
-
-
-An incomplete key without timestamps could return morning departures for an evening search.
-
-
-
-Input validation rejects empty IDs and invalid time ranges.
-
-
-
-\## 3. Cache-Aside implementation
-
-
-
-The implementation separates responsibilities into:
-
-
-
-\- Program.cs: application startup and experiments.
-
-\- CachedJourneySearch.cs: cache keys, validation, caching and failure handling.
-
-\- CachedSearchResult.cs: cache envelope.
-
-\- MongoJourneySearch.cs: MongoDB queries and call counter.
-
-
-
-The cache uses JSON with schemaVersion, cachedAtUtc and items.
-
-
-
-The default TTL is configurable and set to 20 seconds. Reading an entry does not renew its expiry.
-
-
-
-Invalid JSON, incorrect schema versions, missing items and invalid journey fields are rejected.
-
-
-
-Empty lists are valid cache results.
-
-
-
-\## 4. Cache experiments
-
-
-
-| Test | First search | Second search | MongoDB calls, cumulative | First / second elapsed |
-
-|---|---|---|---|---|
-
-| Repeat search | MISS | HIT | 1 / 1 | 174 / 18 ms |
-
-| Empty result | MISS | HIT | 1 / 1 | 194 / 20 ms |
-
-| Invalid JSON | INVALID + MISS | HIT | 1 / 1 | 164 / 27 ms |
-
-| Wrong schema version | INVALID + MISS | HIT | Passed, detailed output not retained | Not recorded |
-
-| Missing items | INVALID + MISS | HIT | 1 / 1 | 212 / 11 ms |
-
-
-
-The morning search returned LAB05-T-OK. The evening search returned an empty list.
-
-
-
-The expiration experiment changed the remaining TTL to one second. Redis subsequently returned -2 for TTL, and the next search produced a cache miss and one MongoDB call.
-
-
-
-Negative caching prevents repeated database queries for searches without matching departures.
-
-
-
-The elapsed times are individual observations, not a controlled performance benchmark.
-
-
-
-\## 5. Cache invalidation
-
-
-
-The cache TTL was temporarily increased to five minutes.
-
-
-
-LAB05-T-OK was cancelled in both matching documents in the MongoDB journey\_search collection.
-
-
-
-| Search | Result |
-
-|---|---|
-
-| Direct MongoDB search | Empty list |
-
-| Redis before invalidation | LAB05-T-OK |
-
-| Redis after deletion – MISS | Empty list |
-
-| Redis after deletion – HIT | Empty list |
-
-
-
-Before invalidation, the passenger could still see the cancelled departure.
-
-
-
-After deleting the exact cache key, the next request fetched the updated result from MongoDB.
-
-
-
-If MongoDB had not yet received the cancellation, deleting the cache could still result in outdated data being cached again.
-
-
-
-A concurrent search can also retrieve an old result before cancellation and write it into Redis after invalidation. This is a race condition.
-
-
-
-Automatic invalidation and protection against this race were not implemented.
-
-
-
-\## 6. Failure handling
-
-
-
-The implementation handles Redis read and write exceptions separately.
-
-
-
-Expected behaviour:
-
-
-
-\- Redis read failure: fall back to MongoDB.
-
-\- Redis write failure: return the successful MongoDB result.
-
-\- MongoDB failure without a usable cached result: report a search error.
-
-
-
-A failed search must not be represented as an empty result.
-
-
-
-Failure handling was implemented, but the service outage experiments were not performed. Actual outage latency was therefore not measured.
-
-
-
-\## 7. Concurrent requests and cache stampede
-
-
-
-When multiple requests encounter the same missing cache key, they may all query MongoDB before the first result is cached.
-
-
-
-This is known as a cache stampede.
-
-
-
-A per-key lock or request coalescing could reduce duplicate database calls.
-
-
-
-The concurrent request experiment was not performed, and optional stampede protection was not implemented.
-
-
-
-\## 8. Atomic seat counter
-
-
-
-Separate Redis keys were used for individual trips.
-
-
-
-| Operation | Observed result |
-
-|---|---|
-
-| Read TRIP-ONE | 0 |
-
-| Read TRIP-TWO | 10 |
-
-| Read deleted key | Missing value |
-
-| Decrement from one seat | 0 |
-
-| Attempt another decrement | -1 |
-
-| Read stored counter | 0 |
-
-| Decrement missing key | availability unknown |
-
-
-
-The Lua script decrement\_if\_positive.lua checks and decreases the counter atomically.
-
-
-
-The counter never became negative during the experiment.
-
-
-
-A stored zero means that the trip is sold out. A missing value means that availability is unknown.
-
-
-
-A route/day key cannot distinguish separate departures with different availability.
-
-
-
-Updating a Redis counter does not create a ticket, process payment or reserve a seat in PostgreSQL. Those operations require authoritative transaction handling.
-
-
-
-\## 9. Redis design decisions
-
-
-
-The route and stop SET, GET and DEL experiments completed successfully.
-
-
-
-| Data | Example key | Example value | Proposed source | Chosen TTL |
-
-|---|---|---|---|---|
-
-| Search results | search:LAB06:v2:... | JSON journey results | MongoDB | 20 seconds |
-
-| Trip availability | availability:LAB06:TRIP-ONE | 10 | PostgreSQL | 5 seconds |
-
-| Route information | route:LAB06:LINE-M2 | Metro M2 | PostgreSQL | 24 hours |
-
-| Stop information | stop:LAB06:STOP-NORREPORT | Norreport | PostgreSQL | 24 hours |
-
-
-
-Search results and availability require shorter expiry times because they change frequently.
-
-
-
-Route and stop information can use longer expiry times because they change less frequently.
-
-
-
-Search entries should be invalidated when relevant departures change. Availability should be refreshed or invalidated when reservations or cancellations occur. Route and stop entries should be invalidated when their authoritative data changes.
-
-
-
-Missing cache values should be fetched from their source database.
-
-
-
-The proposed TTL values are design choices, not experimentally established optimal values.
-
-
-
-Two passengers searching one minute apart would not normally share a cache entry with a 20-second TTL, unless another request refreshed the entry in the meantime. Sharing also requires matching search parameters.
-
-
-
-\## Conclusion
-
-
-
-Redis successfully reduced repeated MongoDB calls and supported caching, expiration, negative caching, invalid data recovery, manual invalidation and atomic counters.
-
-
-
-Redis is an optimization layer rather than the authoritative database for ticket purchases.
-
-
-
-The remaining limitations are the unperformed outage and concurrent request experiments.
-
+The [Lecture 6 starter](https://github.com/patrickstolc/mobilityticketing-lecture-6-starter/tree/bc55354be8eadd655a7dc1d1fbf9178b26f8c153) specifies the W40 fixture, cache key, cache-aside wrapper, failure handling, Lua script, and recorded observations. It refers to the separate Moodle implementation sheet. The verification here covers the public starter and the requested W41 experiments.
