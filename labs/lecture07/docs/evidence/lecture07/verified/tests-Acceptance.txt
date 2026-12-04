@@ -1,0 +1,60 @@
+ Container mobility-w43-evidence-postgres-1 Running 
+ Container mobility-w43-evidence-postgres-1 Waiting 
+ Container mobility-w43-evidence-postgres-1 Healthy 
+ Container mobility-w43-evidence-tests-run-142d4237d961 Creating 
+ Container mobility-w43-evidence-tests-run-142d4237d961 Created 
+Test run for /src/tests/MobilityTicketing.Lecture07.Tests/bin/Release/net8.0/MobilityTicketing.Lecture07.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 8.0.32)
+[xUnit.net 00:00:00.07]   Discovering: MobilityTicketing.Lecture07.Tests
+[xUnit.net 00:00:00.12]   Discovered:  MobilityTicketing.Lecture07.Tests
+[xUnit.net 00:00:00.15]   Starting:    MobilityTicketing.Lecture07.Tests
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Booking_and_cancellation_share_the_authoritative_trip_boundary [811 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.A_request_ID_cannot_be_reused_for_another_trip [39 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Empty_request_ID_is_rejected_before_writing [9 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Concurrent_retries_create_only_one_booking [34 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.An_old_snapshot_does_not_authorize_a_new_booking [136 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Retry_returns_the_identical_receipt_with_a_submicrosecond_clock [12 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Retrying_a_request_returns_its_original_receipt_even_after_cancellation [21 ms]
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Booking_a_scheduled_trip_persists_a_receipt [20 ms]
+Snapshot saved, published 2026-10-23T05:55:00.0000000Z
+  Passed MobilityTicketing.Lecture07.Tests.BookingTests.Cancelled_and_missing_trips_cannot_be_booked [18 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Failed_publication_leaves_no_partial_snapshot_and_preserves_previous_ones [34 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Republishing_an_ID_is_a_retry_and_does_not_replace_history [26 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Cancellation_and_rename_leave_the_published_values_unchanged [51 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Published_snapshot_survives_a_new_application_instance [18 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Missing_snapshot_is_explicit_and_a_read_never_publishes [18 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Concurrent_publication_retries_produce_one_stable_snapshot [39 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Reusing_an_ID_with_another_window_is_an_explicit_conflict [21 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Stored_read_uses_one_query_without_loading_source_entities_or_writing [24 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Invalid_publication_input_writes_nothing [15 ms]
+  Passed MobilityTicketing.Lecture07.Tests.SnapshotTests.Multiple_IDs_and_windows_do_not_overwrite_each_other [22 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.Whole_microsecond_boundaries_are_applied_exactly(fromTicks: 10, toTicks: 10, count: 2, nextHour: 6, nextMinute: 20) [3 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.Whole_microsecond_boundaries_are_applied_exactly(fromTicks: 0, toTicks: 10, count: 3, nextHour: 6, nextMinute: 0) [3 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.Whole_microsecond_boundaries_are_applied_exactly(fromTicks: 10, toTicks: 0, count: 1, nextHour: 6, nextMinute: 20) [2 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.Finer_precision_is_rejected_before_queries_or_writes(fromTicks: 0, toTicks: 7) [17 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.Finer_precision_is_rejected_before_queries_or_writes(fromTicks: 7, toTicks: 7) [18 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.Finer_precision_is_rejected_before_queries_or_writes(fromTicks: 7, toTicks: 0) [14 ms]
+  Passed MobilityTicketing.Lecture07.Tests.TimeWindowTests.A_microsecond_window_survives_storage_and_identical_publication_retries [31 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Large_fixture_keeps_every_route_and_a_bounded_number_of_reads [5 s]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Repeated_cancellation_and_missing_ID_do_not_change_anything_else [25 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.A_day_without_departures_still_returns_every_route [7 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Other_windows_include_the_lower_bound_and_exclude_the_upper_bound(fh: 7, fm: 0, th: 8, tm: 0, r1: 1, h1: 7, m1: 0, r2: 0, h2: 0, m2: 0, r3: 0) [5 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Other_windows_include_the_lower_bound_and_exclude_the_upper_bound(fh: 5, fm: 45, th: 6, tm: 0, r1: 1, h1: 5, m1: 59, r2: 0, h2: 0, m2: 0, r3: 1) [6 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Other_windows_include_the_lower_bound_and_exclude_the_upper_bound(fh: 6, fm: 20, th: 7, tm: 0, r1: 1, h1: 6, m1: 20, r2: 1, h2: 6, m2: 40, r3: 0) [3 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Live_board_reduces_roundtrips_and_reports_actual_reads [5 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Reading_the_board_changes_no_tables [11 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Rename_is_visible_on_the_next_live_read [17 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Invalid_input_is_rejected_without_changing_data [10 ms]
+[xUnit.net 00:00:08.27]   Finished:    MobilityTicketing.Lecture07.Tests
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Cancellation_changes_the_live_board_but_preserves_the_trip_and_other_routes [31 ms]
+  Passed MobilityTicketing.Lecture07.Tests.LiveBoardTests.Morning_board_matches_the_four_literal_expected_rows [6 ms]
+Results File: /evidence/tests/_452b76ef6a28_2026-12-04_14_59_28.trx
+
+Test Run Successful.
+Total tests: 38
+     Passed: 38
+ Total time: 8.6551 Seconds

@@ -1,0 +1,13 @@
+ Container mobility-w43-evidence-postgres-1 Running 
+ Container mobility-w43-evidence-postgres-1 Waiting 
+ Container mobility-w43-evidence-postgres-1 Healthy 
+ Container mobility-w43-evidence-app-run-5bb31f7b03f7 Creating 
+ Container mobility-w43-evidence-app-run-5bb31f7b03f7 Created 
+{
+  "Status": "AlreadyBooked",
+  "Receipt": {
+    "RequestId": "campus-1",
+    "TripId": "T201",
+    "BookedAtUtc": "2026-12-04T14:59:50.726731Z"
+  }
+}

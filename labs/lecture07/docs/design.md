@@ -41,14 +41,9 @@ A summary table could be a future addition - if the specific buisness rules woul
 
 Published snapshots must remain unchanged after cancellations or route renames.
 
-The supplied `DatabaseSession.WriteAsync` and `LockTripAsync` helpers will be used to coordinate writes and protect booking against concurrent cancellations.
+The `DatabaseSession.WriteAsync` and `LockTripAsync` helpers coordinate writes and protect booking against concurrent cancellations.
 
-Add your sketch of the command/query paths and the tables they use.
-
-Compare two designs in about 150 words. Explain your choice, what a cancellation
-would update, and how a published plan keeps its original values. Mark the
-transaction boundaries for booking and publication.
-
+```text
 ReadOverviewAsync(window)
   -> LiveRouteOverviewQuery
   -> lab07.routes + lab07.trips
@@ -84,6 +79,7 @@ ReadSnapshotAsync(snapshotId)
   -> one projected LEFT JOIN of lab07.published_plans and
      lab07.published_plan_rows
   -> PublishedSnapshot with RouteOverviewDto[]
+```
 
 
 Alternatives and decision (approximately 150 words)
@@ -102,14 +98,13 @@ Consistency, validation and transaction boundaries
 - The publication transaction includes checking the ID/window, computing the board values, adding the snapshot header and all rows, saving changes, and committing. The stable snapshot:{id} advisory lock coordinates publication retries. Same ID/window returns AlreadyPublished; different window raises a conflict. A BeforePublishCommit failure rolls back the entire write. The overview is calculated with one SQL statement in the transaction for a consistent statement-level view.
 - Generated receipt/publication timestamps use the supplied TimeProvider; generated timestamps are reduced to PostgreSQL's microsecond precision so a receipt read after retry matches the first response.
 - EF Core's change tracker persists commands, but read paths use projections and AsNoTracking() to avoid unnecessarily tracking entities. DatabaseSession.WriteAsync owns transaction/save/commit behavior.
-Measured read-model comparison
-Dataset	Strategy	Executed SQL reads	Materialized Route entities	Materialized Trip entities
-4 routes / 9 trips	Lazy-loading baseline	5	4	9
-4 routes / 9 trips	Live projection	1	0	0
-200 routes / 100,000 trips	Lazy-loading baseline	201	200	100,000
-200 routes / 100,000 trips	Live projection	1	0	0
 
+## Read access pattern
 
-Baseline exhibits N+1: first load all routes, then separately load trips for each route. The live projection generates one SQL statement with two correlated aggregates (COUNT, MIN) per route. This removes unnecessary network round trips and entity materialization, but one SQL command is not the same as one index lookup or one scan. The provided (route_id, scheduled_departure_utc) INCLUDE (status) index can help qualifying trip lookups; actual execution-plan choice and latency require EXPLAIN ANALYZE / timing evidence and must not be inferred from command counts alone.
+The lazy baseline reads all routes and then loads each route's trips on first access. It filters the trips in memory. Eager loading with `Include` could reduce the round trips, but it would still transfer and materialize trip rows for a display that only needs the count and next departure.
 
-Evidence: docs/evidence/lecture07/logs/ contains SQL files produced by the supplied CLI benchmark commands. Instructor acceptance tests were reported as passing after implementation. Four additional student-authored tests were not completed.  
+The live board uses a single ordered SQL projection. PostgreSQL computes the count and earliest departure of scheduled trips for each route over the half-open UTC window. Starting from the routes table retains routes with no matching departures. The supplied `(route_id, scheduled_departure_utc) INCLUDE (status)` index can support the per-route lookup and time range. A single client command can still run many database-side operations.
+
+A materialized view is another precomputation option, with the same window and freshness trade-off as the maintained summary. Refreshing a view to reflect later changes serves a different purpose from publishing a dispatch plan whose old name and departure values must remain available.
+
+See the [measured comparison and test output](evidence/lecture07/README.md).

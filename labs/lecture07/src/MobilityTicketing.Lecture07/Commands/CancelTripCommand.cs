@@ -36,9 +36,7 @@ if (trip.Status == "Cancelled")
 
 trip.Status = "Cancelled";
 
-return CancelResult.Cancelled;    
-            // Her kommer vores cancellation-logik
-            throw new NotImplementedException();
+return CancelResult.Cancelled;
         },
         ct);
 }
